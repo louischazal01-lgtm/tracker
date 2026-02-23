@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Tracker"/>
+<title>Raph's Tracker</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, 'Helvetica Neue', sans-serif; transition: background .25s, color .25s; }
+  input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+  input::-webkit-outer-spin-button,
+  input::-webkit-inner-spin-button { -webkit-appearance: none; }
+  ::-webkit-scrollbar { display: none; }
+  button { font-family: inherit; cursor: pointer; }
+  textarea, input { font-family: inherit; }
+
+  .app { max-width: 460px; margin: 0 auto; min-height: 100vh; padding-bottom: 80px; }
+
+  /* ── Dark theme ── */
+  body.dark  { background: #0f0f10; color: #f0f0f0; }
+  body.dark  .surface      { background: #17171a; border: 1px solid #26262c; }
+  body.dark  .text-muted   { color: #888; }
+  body.dark  .text-subtle  { color: #555; }
+  body.dark  .nav-btn      { background: none; border: none; color: #888; }
+  body.dark  .nav-btn.active { background: #5a67f2; color: #fff; }
+  body.dark  .theme-btn    { background: #17171a; border: 1px solid #26262c; color: #f0f0f0; }
+  body.dark  .habit-done   { background: rgba(52,211,153,.10); }
+  body.dark  .checkbox     { border: 1.5px solid #32323a; background: none; }
+  body.dark  .checkbox.done { background: #34d399; border: none; }
+  body.dark  .kpi-green    { background: rgba(52,211,153,.10); border: 1px solid #26262c; color: #34d399; }
+  body.dark  .kpi-blue     { background: rgba(96,165,250,.10); border: 1px solid #26262c; color: #60a5fa; }
+  body.dark  .kpi-red      { background: rgba(248,113,113,.10); border: 1px solid #26262c; color: #f87171; }
+  body.dark  .save-btn     { background: #5a67f2; color: #fff; border: none; box-shadow: 0 4px 14px rgba(90,103,242,.35); }
+  body.dark  .save-btn:disabled { background: #17171a; color: #555; border: 1px solid #26262c; box-shadow: none; }
+  body.dark  .saved-box    { background: #1a2e1e; border: 1px solid rgba(52,211,153,.3); }
+  body.dark  .bar-fill     { fill: #34d399; }
+  body.dark  .line-li      { stroke: #60a5fa; }
+  body.dark  .line-fb      { stroke: #fbbf24; }
+  body.dark  .progress-bg  { background: #26262c; }
+  body.dark  .day-empty    { background: #1e1e22; border: 1px solid #26262c; }
+  body.dark  .countdown    { background: #17171a; border: 1px solid #26262c; }
+  body.dark  textarea      { color: #f0f0f0; }
+  body.dark  input         { color: #f0f0f0; }
+  body.dark  .axis-text    { fill: #555; }
+  body.dark  .grid-line    { stroke: #26262c; }
+
+  /* ── Light theme ── */
+  body.light { background: #f5f5f7; color: #111; }
+  body.light .surface      { background: #fff; border: 1px solid #e8e8ed; }
+  body.light .text-muted   { color: #666; }
+  body.light .text-subtle  { color: #aaa; }
+  body.light .nav-btn      { background: none; border: none; color: #666; }
+  body.light .nav-btn.active { background: #4f46e5; color: #fff; }
+  body.light .theme-btn    { background: #fff; border: 1px solid #e8e8ed; color: #111; }
+  body.light .habit-done   { background: rgba(5,150,105,.08); }
+  body.light .checkbox     { border: 1.5px solid #d1d1d8; background: none; }
+  body.light .checkbox.done { background: #059669; border: none; }
+  body.light .kpi-green    { background: rgba(5,150,105,.08); border: 1px solid #e8e8ed; color: #059669; }
+  body.light .kpi-blue     { background: rgba(37,99,235,.08); border: 1px solid #e8e8ed; color: #2563eb; }
+  body.light .kpi-red      { background: rgba(220,38,38,.08); border: 1px solid #e8e8ed; color: #dc2626; }
+  body.light .save-btn     { background: #4f46e5; color: #fff; border: none; box-shadow: 0 4px 14px rgba(79,70,229,.3); }
+  body.light .save-btn:disabled { background: #fff; color: #aaa; border: 1px solid #e8e8ed; box-shadow: none; }
+  body.light .saved-box    { background: #f0faf5; border: 1px solid rgba(5,150,105,.25); }
+  body.light .bar-fill     { fill: #059669; }
+  body.light .line-li      { stroke: #2563eb; }
+  body.light .line-fb      { stroke: #d97706; }
+  body.light .progress-bg  { background: #e8e8ed; }
+  body.light .day-empty    { background: #f9f9fb; border: 1px solid #e8e8ed; }
+  body.light .countdown    { background: #fff; border: 1px solid #e8e8ed; }
+  body.light textarea      { color: #111; }
+  body.light input         { color: #111; }
+  body.light .axis-text    { fill: #aaa; }
+  body.light .grid-line    { stroke: #e8e8ed; }
+
+  /* ── Layout ── */
+  .card         { border-radius: 14px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .label        { font-size: 10px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 10px; }
+  .section      { margin: 0 20px; }
+  .gap20        { display: flex; flex-direction: column; gap: 20px; }
+  .header       { padding: 20px 20px 0; }
+
+  .kpi-grid     { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .kpi-card     { border-radius: 12px; padding: 10px 12px; text-align: center; }
+  .kpi-val      { font-size: 16px; font-weight: 700; letter-spacing: -.02em; }
+  .kpi-lbl      { font-size: 10px; margin-top: 2px; }
+
+  .countdown    { border-radius: 14px; padding: 11px 16px; margin-bottom: 20px;
+                  display: flex; align-items: center; justify-content: space-between; }
+
+  .nav          { display: flex; margin: 0 20px 20px; border-radius: 12px; padding: 4px; gap: 4px; }
+  .nav-btn      { flex: 1; padding: 9px 0; border-radius: 9px; font-size: 13px;
+                  font-weight: 400; transition: all .18s; }
+  .nav-btn.active { font-weight: 600; }
+
+  .habit-row    { display: flex; align-items: center; gap: 12px; width: 100%;
+                  padding: 13px 16px; border: none; text-align: left; transition: background .15s; }
+  .checkbox     { width: 22px; height: 22px; border-radius: 6px; flex-shrink: 0;
+                  display: flex; align-items: center; justify-content: center; transition: all .15s; }
+
+  .metrics-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; }
+  .metric-cell  { padding: 14px 14px 12px; }
+  .metric-lbl   { font-size: 10px; margin-bottom: 6px; }
+  .metric-input { width: 100%; background: none; border: none; font-size: 22px;
+                  font-weight: 700; outline: none; padding: 0; }
+
+  .finance-grid { display: grid; grid-template-columns: 1fr 1fr; }
+  .finance-cell { padding: 14px 16px 12px; }
+
+  .note-area    { width: 100%; background: none; border: none; font-size: 13px;
+                  line-height: 1.6; outline: none; resize: none; padding: 14px 16px; }
+
+  .save-btn     { width: 100%; padding: 15px 24px; border-radius: 14px;
+                  font-size: 14px; font-weight: 600; transition: all .2s; }
+  .saved-box    { display: flex; align-items: center; justify-content: center;
+                  gap: 10px; padding: 15px 24px; border-radius: 14px; }
+
+  .streak-row     { padding: 14px 16px; }
+  .streak-header  { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .progress-bar   { border-radius: 99px; height: 4px; overflow: hidden; }
+  .progress-fill  { height: 100%; border-radius: 99px; transition: width .5s ease; }
+
+  .week-grid    { display: grid; grid-template-columns: repeat(7,1fr); gap: 8px; }
+  .day-cell     { text-align: center; }
+  .day-name     { font-size: 10px; margin-bottom: 6px; }
+  .day-box      { height: 36px; border-radius: 8px; display: flex;
+                  align-items: center; justify-content: center; font-size: 11px; font-weight: 600; }
+
+  .chart-wrap   { padding: 16px 8px 12px; }
+  .chart-legend { display: flex; gap: 16px; justify-content: center; margin-top: 8px; }
+  .legend-item  { font-size: 11px; display: flex; align-items: center; gap: 5px; }
+  .legend-dot   { display: inline-block; width: 14px; height: 2px; border-radius: 2px; }
+  .empty-chart  { padding: 52px 24px; text-align: center; }
+
+  .bilan-row    { display: flex; justify-content: space-between; align-items: center; padding: 13px 16px; }
+  .week-footer  { font-size: 10px; text-align: center; margin-top: 12px; }
+</style>
+</head>
+<body class="dark">
+<div class="app" id="app"></div>
+
+<script>
+// ─────────────────────────────────────────────────────────────────────────────
+// CONFIG
+// ─────────────────────────────────────────────────────────────────────────────
+const HABITS = [
+  { id: "sport",      label: "Sport",              emoji: "🏋️" },
+  { id: "meditation", label: "Méditation",          emoji: "🧘" },
+  { id: "sleep",      label: "Couché avant 23h",    emoji: "😴" },
+  { id: "diet",       label: "Alimentation saine",  emoji: "🥗" },
+  { id: "content",    label: "Contenu publié",       emoji: "✍️" },
+];
+
+const DEADLINE = "2026-08-31";
+const STORAGE_KEY = "raph_tracker_v1";
+
+// ─────────────────────────────────────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────────────────────────────────────
+const TODAY = new Date().toISOString().split("T")[0];
+
+let state = {
+  view: "today",
+  theme: "dark",
+  data: {},
+  saveState: "idle", // "idle" | "saving" | "saved"
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PERSISTENCE
+// ─────────────────────────────────────────────────────────────────────────────
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      state.data  = parsed.data  || {};
+      state.theme = parsed.theme || "dark";
+    }
+  } catch (e) { /* ignore */ }
+  document.body.className = state.theme;
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      data:  state.data,
+      theme: state.theme,
+    }));
+  } catch (e) { /* ignore */ }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// DAY DATA HELPERS
+// ─────────────────────────────────────────────────────────────────────────────
+function emptyDay() {
+  return {
+    habits: {},
+    linkedin_followers: "",
+    facebook_followers: "",
+    posts: "",
+    prospects: "",
+    clients: "",
+    revenue: "",
+    savings: "",
+    debt: "",
+    note: "",
+  };
+}
+
+function dayData() {
+  return state.data[TODAY] || emptyDay();
+}
+
+function setDayField(field, value) {
+  if (!state.data[TODAY]) state.data[TODAY] = emptyDay();
+  state.data[TODAY][field] = value;
+  saveState();
+}
+
+function toggleHabit(id) {
+  if (!state.data[TODAY]) state.data[TODAY] = emptyDay();
+  if (!state.data[TODAY].habits) state.data[TODAY].habits = {};
+  state.data[TODAY].habits[id] = !state.data[TODAY].habits[id];
+  saveState();
+  render();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// COMPUTED VALUES
+// ─────────────────────────────────────────────────────────────────────────────
+function totalRevenue() {
+  return Object.values(state.data)
+    .reduce((sum, d) => sum + (parseInt(d.revenue) || 0), 0);
+}
+
+function latestValue(field, fallback) {
+  const days = Object.keys(state.data).sort();
+  for (let i = days.length - 1; i >= 0; i--) {
+    const v = state.data[days[i]][field];
+    if (v !== "" && v !== undefined) return v;
+  }
+  return fallback;
+}
+
+function daysUntilDeadline() {
+  const diff = new Date(DEADLINE) - new Date();
+  return Math.max(0, Math.round(diff / 86400000));
+}
+
+function habitsDoneToday() {
+  const dd = dayData();
+  return HABITS.filter(h => dd.habits && dd.habits[h.id]).length;
+}
+
+function streakFor(id) {
+  let count = 0;
+  const d = new Date(TODAY);
+  while (true) {
+    const key = d.toISOString().split("T")[0];
+    if (state.data[key] && state.data[key].habits && state.data[key].habits[id]) {
+      count++;
+      d.setDate(d.getDate() - 1);
+    } else {
+      break;
+    }
+  }
+  return count;
+}
+
+function totalDaysFor(id) {
+  return Object.values(state.data)
+    .filter(d => d.habits && d.habits[id]).length;
+}
+
+function chartPoints() {
+  return Object.keys(state.data)
+    .sort()
+    .slice(-10)
+    .map(key => {
+      const d = state.data[key];
+      return {
+        label: new Date(key).toLocaleDateString("fr-FR", { day: "2-digit", month: "short" }),
+        li: parseInt(d.linkedin_followers) || 0,
+        fb: parseInt(d.facebook_followers) || 0,
+        ca: parseInt(d.revenue) || 0,
+      };
+    });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SVG CHARTS (zero dependencies)
+// ─────────────────────────────────────────────────────────────────────────────
+function svgBar(points) {
+  if (!points.length) return "";
+  const W = 300, H = 90, PAD = 28, BAR = 16;
+  const gap = (W - PAD - points.length * BAR) / (points.length + 1);
+  const maxV = Math.max(...points.map(p => p.v), 1);
+
+  const bars = points.map((p, i) => {
+    const x = PAD + gap * (i + 1) + BAR * i;
+    const h = Math.max(2, (p.v / maxV) * (H - 16));
+    const y = H - 8 - h;
+    return (
+      '<rect x="' + x + '" y="' + y + '" width="' + BAR + '" height="' + h + '" rx="3" class="bar-fill"/>' +
+      '<text x="' + (x + BAR / 2) + '" y="' + (H + 2) + '" text-anchor="middle" class="axis-text" style="font-size:8px">' + p.label + '</text>'
+    );
+  }).join("");
+
+  const gridLines = [0, 0.5, 1].map(f => {
+    const v = Math.round(f * maxV);
+    const y = H - 8 - f * (H - 16);
+    return (
+      '<text x="' + (PAD - 3) + '" y="' + (y + 3) + '" text-anchor="end" class="axis-text" style="font-size:8px">' + v + '</text>' +
+      '<line x1="' + PAD + '" y1="' + y + '" x2="' + W + '" y2="' + y + '" class="grid-line" stroke-width="0.5"/>'
+    );
+  }).join("");
+
+  return '<svg viewBox="0 0 ' + W + ' ' + (H + 14) + '" width="100%" style="display:block">' +
+    gridLines + bars + '</svg>';
+}
+
+function svgLine(points) {
+  if (points.length < 2) return "";
+  const W = 300, H = 90, PAD = 28;
+  const maxV = Math.max(...points.map(p => Math.max(p.v1, p.v2)), 1);
+
+  const xs  = points.map((_, i) => PAD + (i / (points.length - 1)) * (W - PAD));
+  const ys1 = points.map(p => H - 8 - (p.v1 / maxV) * (H - 16));
+  const ys2 = points.map(p => H - 8 - (p.v2 / maxV) * (H - 16));
+
+  const makePath = (ys) => {
+    let d = "M" + xs[0] + "," + ys[0];
+    for (let i = 1; i < xs.length; i++) d += " L" + xs[i] + "," + ys[i];
+    return d;
+  };
+
+  const labels = points.map((p, i) =>
+    '<text x="' + xs[i] + '" y="' + (H + 10) + '" text-anchor="middle" class="axis-text" style="font-size:8px">' + p.label + '</text>'
+  ).join("");
+
+  const gridLines = [0, 0.5, 1].map(f => {
+    const v = Math.round(f * maxV);
+    const y = H - 8 - f * (H - 16);
+    return (
+      '<text x="' + (PAD - 3) + '" y="' + (y + 3) + '" text-anchor="end" class="axis-text" style="font-size:8px">' + v + '</text>' +
+      '<line x1="' + PAD + '" y1="' + y + '" x2="' + W + '" y2="' + y + '" class="grid-line" stroke-width="0.5"/>'
+    );
+  }).join("");
+
+  return (
+    '<svg viewBox="0 0 ' + W + ' ' + (H + 16) + '" width="100%" style="display:block">' +
+    gridLines +
+    '<path d="' + makePath(ys1) + '" fill="none" class="line-li" stroke-width="2"/>' +
+    '<path d="' + makePath(ys2) + '" fill="none" class="line-fb" stroke-width="2"/>' +
+    labels + '</svg>'
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// SAVE BUTTON HANDLER
+// ─────────────────────────────────────────────────────────────────────────────
+async function handleSave() {
+  // Flush all input values before saving
+  document.querySelectorAll("[data-field]").forEach(el => {
+    setDayField(el.dataset.field, el.value);
+  });
+  state.saveState = "saving";
+  updateSaveArea();
+  await sleep(600);
+  state.saveState = "saved";
+  updateSaveArea();
+  await sleep(2400);
+  state.saveState = "idle";
+  updateSaveArea();
+}
+
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function updateSaveArea() {
+  const el = document.getElementById("save-area");
+  if (el) el.innerHTML = buildSaveArea();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// THEME & VIEW
+// ─────────────────────────────────────────────────────────────────────────────
+function setTheme(t) {
+  state.theme = t;
+  document.body.className = t;
+  saveState();
+  render();
+}
+
+function setView(v) {
+  state.view = v;
+  render();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// COLORS (helper to avoid repetition)
+// ─────────────────────────────────────────────────────────────────────────────
+function C() {
+  const d = state.theme === "dark";
+  return {
+    green:       d ? "#34d399" : "#059669",
+    blue:        d ? "#60a5fa" : "#2563eb",
+    red:         d ? "#f87171" : "#dc2626",
+    gold:        d ? "#fbbf24" : "#d97706",
+    accent:      d ? "#5a67f2" : "#4f46e5",
+    border:      d ? "#26262c" : "#e8e8ed",
+    borderStrong:d ? "#32323a" : "#d1d1d8",
+    subtle:      d ? "#555"    : "#aaa",
+  };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// HTML BUILDERS
+// ─────────────────────────────────────────────────────────────────────────────
+function buildHeader() {
+  const c = C();
+  const date = new Date().toLocaleDateString("fr-FR", {
+    weekday: "long", day: "numeric", month: "long"
+  });
+  const savings = parseInt(latestValue("savings", "0")) || 0;
+  const debt    = parseInt(latestValue("debt", "2600")) || 0;
+
+  return (
+    '<div class="header">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">' +
+        '<div>' +
+          '<div style="font-size:19px;font-weight:700;letter-spacing:-.02em">Raph\'s Tracker</div>' +
+          '<div class="text-muted" style="font-size:12px;margin-top:2px">' + date + '</div>' +
+        '</div>' +
+        '<button class="theme-btn" onclick="setTheme(state.theme===\'dark\'?\'light\':\'dark\')" ' +
+          'style="width:36px;height:36px;border-radius:10px;font-size:16px;' +
+          'display:flex;align-items:center;justify-content:center">' +
+          (state.theme === "dark" ? "☀️" : "🌙") +
+        '</button>' +
+      '</div>' +
+      '<div class="kpi-grid">' +
+        '<div class="kpi-card kpi-green">' +
+          '<div class="kpi-val">' + totalRevenue() + '€</div>' +
+          '<div class="kpi-lbl text-muted">CA total</div>' +
+        '</div>' +
+        '<div class="kpi-card kpi-blue">' +
+          '<div class="kpi-val">' + savings + '€</div>' +
+          '<div class="kpi-lbl text-muted">Épargne</div>' +
+        '</div>' +
+        '<div class="kpi-card kpi-red">' +
+          '<div class="kpi-val">' + debt + '€</div>' +
+          '<div class="kpi-lbl text-muted">Dette</div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="countdown surface">' +
+        '<span class="text-muted" style="font-size:12px">Jours restants avant plan B</span>' +
+        '<span style="font-size:15px;font-weight:700;color:' + c.gold + '">' + daysUntilDeadline() + 'j</span>' +
+      '</div>' +
+    '</div>'
+  );
+}
+
+function buildNav() {
+  const tabs = [
+    { id: "today",  label: "Aujourd'hui" },
+    { id: "stats",  label: "Stats" },
+    { id: "habits", label: "Habitudes" },
+  ];
+  return (
+    '<div class="nav surface" style="margin:0 20px 20px">' +
+    tabs.map(t =>
+      '<button class="nav-btn' + (state.view === t.id ? " active" : "") + '" ' +
+      'onclick="setView(\'' + t.id + '\')">' + t.label + '</button>'
+    ).join("") +
+    '</div>'
+  );
+}
+
+function buildSaveArea() {
+  const c = C();
+  if (state.saveState === "saved") {
+    return (
+      '<div class="saved-box">' +
+        '<svg width="18" height="18" viewBox="0 0 18 18" fill="none">' +
+          '<path d="M3 9l4.5 4.5L15 5" stroke="' + c.green + '" stroke-width="2" ' +
+          'stroke-linecap="round" stroke-linejoin="round"/>' +
+        '</svg>' +
+        '<span style="font-size:14px;font-weight:600;color:' + c.green + '">Journée enregistrée</span>' +
+      '</div>'
+    );
+  }
+  const disabled = state.saveState === "saving" ? "disabled" : "";
+  const label    = state.saveState === "saving" ? "Enregistrement…" : "Enregistrer la journée";
+  return '<button class="save-btn" onclick="handleSave()" ' + disabled + '>' + label + '</button>';
+}
+
+function buildToday() {
+  const c  = C();
+  const dd = dayData();
+
+  // ── Habitudes ──
+  const habitsHtml = HABITS.map((h, i) => {
+    const done = dd.habits && dd.habits[h.id];
+    return (
+      '<button class="habit-row' + (done ? " habit-done" : "") + '" onclick="toggleHabit(\'' + h.id + '\')" ' +
+        'style="border:none;' + (i > 0 ? "border-top:1px solid " + c.border : "") + '">' +
+        '<div class="checkbox' + (done ? " done" : "") + '" ' +
+          'style="' + (done ? "" : "border:1.5px solid " + c.borderStrong) + '">' +
+          (done ?
+            '<svg width="12" height="12" viewBox="0 0 12 12" fill="none">' +
+            '<path d="M2 6l3 3 5-5" stroke="#fff" stroke-width="1.8" ' +
+            'stroke-linecap="round" stroke-linejoin="round"/></svg>' : "") +
+        '</div>' +
+        '<span style="font-size:13px;font-weight:' + (done ? 500 : 400) + ';' +
+          'color:' + (done ? c.green : "inherit") + '">' + h.emoji + " " + h.label + '</span>' +
+      '</button>'
+    );
+  }).join("");
+
+  // ── Métriques ──
+  const metricFields = [
+    { key: "linkedin_followers", label: "LinkedIn",  emoji: "💼", color: "" },
+    { key: "facebook_followers", label: "Facebook",  emoji: "👥", color: "" },
+    { key: "posts",              label: "Posts",      emoji: "✍️", color: "" },
+    { key: "prospects",          label: "Prospects", emoji: "📩", color: "" },
+    { key: "clients",            label: "Clients",   emoji: "🤝", color: "" },
+    { key: "revenue",            label: "CA (€)",    emoji: "💶", color: c.green },
+  ];
+
+  const metricsHtml = metricFields.map((m, i) =>
+    '<div class="metric-cell" style="' +
+      (i >= 3 ? "border-top:1px solid " + c.border : "") +
+      (i % 3 !== 0 ? ";border-left:1px solid " + c.border : "") + '">' +
+      '<div class="metric-lbl text-subtle">' + m.emoji + " " + m.label + '</div>' +
+      '<input type="number" class="metric-input" data-field="' + m.key + '" ' +
+        'value="' + (dd[m.key] || "") + '" placeholder="0" ' +
+        'style="color:' + (m.color || "inherit") + '"/>' +
+    '</div>'
+  ).join("");
+
+  return (
+    '<div class="section gap20">' +
+      '<div>' +
+        '<div class="label text-subtle">Habitudes — ' + habitsDoneToday() + '/' + HABITS.length + ' aujourd\'hui</div>' +
+        '<div class="card surface">' + habitsHtml + '</div>' +
+      '</div>' +
+      '<div>' +
+        '<div class="label text-subtle">Métriques business</div>' +
+        '<div class="card surface"><div class="metrics-grid">' + metricsHtml + '</div></div>' +
+      '</div>' +
+      '<div>' +
+        '<div class="label text-subtle">Finances</div>' +
+        '<div class="card surface">' +
+          '<div class="finance-grid">' +
+            '<div class="finance-cell">' +
+              '<div class="metric-lbl text-subtle">Épargne totale (€)</div>' +
+              '<input type="number" class="metric-input" data-field="savings" ' +
+                'value="' + (dd.savings || "") + '" placeholder="0" style="color:' + c.blue + '"/>' +
+            '</div>' +
+            '<div class="finance-cell" style="border-left:1px solid ' + c.border + '">' +
+              '<div class="metric-lbl text-subtle">Dette restante (€)</div>' +
+              '<input type="number" class="metric-input" data-field="debt" ' +
+                'value="' + (dd.debt || "") + '" placeholder="0" style="color:' + c.red + '"/>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div>' +
+        '<div class="label text-subtle">Note du jour</div>' +
+        '<div class="card surface">' +
+          '<textarea class="note-area" rows="4" data-field="note" ' +
+            'placeholder="Victoire du jour, apprentissage, état d\'esprit…">' +
+            (dd.note || "") +
+          '</textarea>' +
+        '</div>' +
+      '</div>' +
+      '<div id="save-area">' + buildSaveArea() + '</div>' +
+    '</div>'
+  );
+}
+
+function buildStats() {
+  const c      = C();
+  const points = chartPoints();
+
+  let chartsHtml;
+  if (points.length < 2) {
+    chartsHtml =
+      '<div class="card surface empty-chart">' +
+        '<div style="font-size:28px;margin-bottom:12px">📊</div>' +
+        '<div class="text-muted" style="font-size:13px">Remplis au moins 2 jours pour voir les graphiques.</div>' +
+      '</div>';
+  } else {
+    chartsHtml =
+      '<div>' +
+        '<div class="label text-subtle">Croissance abonnés — ' + points.length + ' derniers jours</div>' +
+        '<div class="card surface chart-wrap">' +
+          svgLine(points.map(p => ({ label: p.label, v1: p.li, v2: p.fb }))) +
+          '<div class="chart-legend">' +
+            '<div class="legend-item" style="color:' + c.blue + '">' +
+              '<span class="legend-dot" style="background:' + c.blue + '"></span>LinkedIn' +
+            '</div>' +
+            '<div class="legend-item" style="color:' + c.gold + '">' +
+              '<span class="legend-dot" style="background:' + c.gold + '"></span>Facebook' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div>' +
+        '<div class="label text-subtle">CA journalier (€)</div>' +
+        '<div class="card surface chart-wrap">' +
+          svgBar(points.map(p => ({ label: p.label, v: p.ca }))) +
+        '</div>' +
+      '</div>';
+  }
+
+  const savings = parseInt(latestValue("savings", "0")) || 0;
+  const debt    = parseInt(latestValue("debt", "2600")) || 0;
+
+  const bilanData = [
+    { label: "Jours trackés",    value: Object.keys(state.data).length + " jours", color: "inherit" },
+    { label: "CA total généré",  value: totalRevenue() + " €",                     color: c.green },
+    { label: "Épargne actuelle", value: savings + " €",                            color: c.blue },
+    { label: "Dette restante",   value: debt + " €",                               color: c.red },
+  ];
+
+  const bilanHtml = bilanData.map((r, i) =>
+    '<div class="bilan-row" style="' + (i > 0 ? "border-top:1px solid " + c.border : "") + '">' +
+      '<span class="text-muted" style="font-size:13px">' + r.label + '</span>' +
+      '<span style="font-size:15px;font-weight:700;color:' + r.color + '">' + r.value + '</span>' +
+    '</div>'
+  ).join("");
+
+  return (
+    '<div class="section gap20">' +
+      chartsHtml +
+      '<div>' +
+        '<div class="label text-subtle">Bilan global</div>' +
+        '<div class="card surface">' + bilanHtml + '</div>' +
+      '</div>' +
+    '</div>'
+  );
+}
+
+function buildHabits() {
+  const c        = C();
+  const dayCount = Math.max(Object.keys(state.data).length, 1);
+
+  const streakRows = HABITS.map((h, i) => {
+    const st  = streakFor(h.id);
+    const tot = totalDaysFor(h.id);
+    const pct = Math.round((tot / dayCount) * 100);
+    const barColor = pct > 80 ? c.green : pct > 50 ? c.gold : c.red;
+
+    return (
+      '<div class="streak-row" style="' + (i > 0 ? "border-top:1px solid " + c.border : "") + '">' +
+        '<div class="streak-header">' +
+          '<div style="display:flex;align-items:center;gap:8px">' +
+            '<span style="font-size:16px">' + h.emoji + '</span>' +
+            '<span style="font-size:13px;font-weight:500">' + h.label + '</span>' +
+          '</div>' +
+          '<div style="display:flex;align-items:center;gap:12px">' +
+            '<span style="font-size:11px;color:' + c.subtle + '">' + pct + '%</span>' +
+            '<span style="font-size:13px;font-weight:700;color:' + (st > 0 ? c.gold : c.subtle) + ';min-width:44px;text-align:right">' +
+              (st > 0 ? "🔥 " + st + "j" : "—") +
+            '</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="progress-bg progress-bar">' +
+          '<div class="progress-fill" style="width:' + pct + '%;background:' + barColor + '"></div>' +
+        '</div>' +
+      '</div>'
+    );
+  }).join("");
+
+  const weekCells = Array.from({ length: 7 }).map((_, i) => {
+    const d   = new Date();
+    d.setDate(d.getDate() - (6 - i));
+    const key     = d.toISOString().split("T")[0];
+    const dd      = state.data[key];
+    const done    = dd ? HABITS.filter(h => dd.habits && dd.habits[h.id]).length : 0;
+    const isToday = key === TODAY;
+    const alpha   = done > 0 ? 0.15 + (done / HABITS.length) * 0.75 : 0;
+    const dayName = d.toLocaleDateString("fr-FR", { weekday: "narrow" });
+
+    const boxStyle =
+      (done > 0 ? "background:rgba(52,211,153," + alpha + ");color:" + c.green + ";" : "") +
+      "border:" + (isToday ? "1.5px solid " + c.accent : "1px solid " + c.border);
+
+    return (
+      '<div class="day-cell">' +
+        '<div class="day-name text-subtle">' + dayName + '</div>' +
+        '<div class="day-box' + (done === 0 ? " day-empty" : "") + '" style="' + boxStyle + '">' +
+          (done > 0 ? done : "") +
+        '</div>' +
+      '</div>'
+    );
+  }).join("");
+
+  return (
+    '<div class="section gap20">' +
+      '<div>' +
+        '<div class="label text-subtle">Streaks &amp; consistance</div>' +
+        '<div class="card surface">' + streakRows + '</div>' +
+      '</div>' +
+      '<div>' +
+        '<div class="label text-subtle">7 derniers jours</div>' +
+        '<div class="card surface" style="padding:14px 16px 16px">' +
+          '<div class="week-grid">' + weekCells + '</div>' +
+          '<div class="week-footer text-subtle">Chiffre = habitudes complétées · Plus foncé = meilleure journée</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>'
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// RENDER
+// ─────────────────────────────────────────────────────────────────────────────
+function render() {
+  const views = { today: buildToday, stats: buildStats, habits: buildHabits };
+  document.getElementById("app").innerHTML =
+    buildHeader() + buildNav() + views[state.view]();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// BOOT
+// ─────────────────────────────────────────────────────────────────────────────
+loadState();
+render();
+</script>
+</body>
+</html>
